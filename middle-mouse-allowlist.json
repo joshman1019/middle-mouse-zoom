@@ -1,0 +1,9 @@
+{
+  "description": "Apps where middle-click passthrough is ENABLED (bypasses zoom remapping)",
+  "allowlist": [
+    "steam_app_",
+    "csgo",
+    "dota2",
+    "hl2_linux"
+  ]
+}
