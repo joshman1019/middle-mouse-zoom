@@ -237,8 +237,7 @@ esac
 
 4. Ensure ydotool daemon is running:
    ```bash
-   systemctl --user enable ydotoold
-   systemctl --user start ydotoold
+   systemctl --user enable --now ydotool.service
    ```
 
 ## Systemd Service (Optional)
@@ -248,16 +247,22 @@ Create `~/.config/systemd/user/middle-mouse-zoom.service`:
 ```ini
 [Unit]
 Description=Middle Mouse Zoom Script
-After=graphical-session.target
+Wants=graphical-session.target
+After=graphical-session.target ydotool.service
+Requires=ydotool.service
+PartOf=graphical-session.target
 
 [Service]
+Type=simple
 ExecStart=%h/.local/bin/middle-mouse-zoom.sh
 Restart=on-failure
-RestartSec=5
+RestartSec=3
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
 ```
+
+Note: on many systems, access to `/dev/input/event*` is granted by logind *after* the session becomes active. The script now waits until it can read the device before starting `evsieve`.
 
 Enable and start:
 ```bash
@@ -297,7 +302,7 @@ xdotool getactivewindow getwindowpid | xargs -I{} cat /proc/{}/comm
 - Ensure you have permission: user may need to be in `input` group
 
 ### Zoom not working
-- Check ydotoold is running: `systemctl --user status ydotoold`
+- Check ydotool is running: `systemctl --user status ydotool.service`
 - Verify key codes match your desktop environment's zoom shortcuts
 
 ### Allowlist not working

@@ -8,6 +8,8 @@
 #
 # Uses evsieve to grab the device and block middle-click from passing through.
 
+set -euo pipefail
+
 DEVICE="/dev/input/by-id/usb-Kensington_Orbit_Fusion_Wireless_Trackball-event-mouse"
 STATE_FILE="/tmp/middle-mouse-state"
 ALLOWLIST_FILE="${HOME}/.local/bin/middle-mouse-allowlist.json"
@@ -15,10 +17,29 @@ HANDLER_SCRIPT="${HOME}/.local/bin/middle-mouse-handler.sh"
 MOVE_THRESHOLD_X=50
 MOVE_THRESHOLD_Y=50
 
+YDOTOOL_SOCKET_DEFAULT="/run/user/$(id -u)/.ydotool_socket"
+
+wait_for_prereqs() {
+    local i
+    for i in $(seq 1 60); do
+        if [ -r "$DEVICE" ] && [ -S "$YDOTOOL_SOCKET_DEFAULT" ]; then
+            return 0
+        fi
+        sleep 1
+    done
+
+    echo "Timed out waiting for input device permissions and/or ydotool socket" >&2
+    ls -l "$DEVICE" >&2 || true
+    ls -l "$YDOTOOL_SOCKET_DEFAULT" >&2 || true
+    return 1
+}
+
+wait_for_prereqs
+
 cleanup() {
     rm -f "$STATE_FILE"
     # Kill any lingering mouse tracker
-    pkill -f "middle-mouse-tracker" 2>/dev/null
+    pkill -f "middle-mouse-tracker" 2>/dev/null || true
     exit 0
 }
 trap cleanup SIGTERM SIGINT
@@ -45,4 +66,4 @@ evsieve \
     --print rel:x rel:y \
     --block btn:middle \
     --output name="Kensington Orbit (filtered)" \
-    2>/dev/null | "$HANDLER_SCRIPT" track
+    | "$HANDLER_SCRIPT" track
