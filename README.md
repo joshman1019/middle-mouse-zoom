@@ -255,7 +255,7 @@ PartOf=graphical-session.target
 [Service]
 Type=simple
 ExecStart=%h/.local/bin/middle-mouse-zoom.sh
-Restart=on-failure
+Restart=always
 RestartSec=3
 
 [Install]
@@ -264,7 +264,7 @@ WantedBy=graphical-session.target
 
 Note: on many systems, access to `/dev/input/event*` is granted by logind *after* the session becomes active. The script now waits until it can read the device before starting `evsieve`.
 
-Enable and start:
+Enable and start (run these **without** `sudo`):
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable middle-mouse-zoom
@@ -296,6 +296,24 @@ xdotool getactivewindow getwindowpid | xargs -I{} cat /proc/{}/comm
 6. On release, it either sends zoom-in (minimal movement) or does nothing (gesture already triggered)
 
 ## Troubleshooting
+
+### `systemctl --user` fails under `sudo`
+If you run `sudo systemctl --user ...` you may get:
+`Failed to connect to user scope bus ... $DBUS_SESSION_BUS_ADDRESS and $XDG_RUNTIME_DIR not defined`
+
+Fix: run the command as your *regular user* (no sudo):
+```bash
+systemctl --user restart middle-mouse-zoom.service
+```
+
+If you truly need to run it from a root shell, target the user instance explicitly:
+```bash
+# replace $USER if needed
+uid=$(id -u "$USER")
+sudo -u "$USER" XDG_RUNTIME_DIR="/run/user/$uid" \
+  systemctl --user restart middle-mouse-zoom.service
+```
+
 
 ### Script not starting
 - Check device path exists: `ls -la /dev/input/by-id/`
