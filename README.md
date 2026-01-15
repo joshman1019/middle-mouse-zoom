@@ -229,10 +229,14 @@ esac
    chmod +x ~/.local/bin/middle-mouse-handler.sh
    ```
 
-3. Update the `DEVICE` variable in `middle-mouse-zoom.sh` to match your mouse:
+3. Update the `DEVICE` variable in `middle-mouse-zoom.sh` to match your pointing device:
    ```bash
-   # List available devices:
-   ls /dev/input/by-id/
+   # Prefer a stable symlink (survives reboots):
+   ls -l /dev/input/by-id/   | grep -Ei 'mouse|trackball|touchpad'
+   ls -l /dev/input/by-path/ | grep -Ei 'mouse|trackball|touchpad'
+
+   # (Optional) verify you picked the right one by watching events while you move/click:
+   sudo evtest /dev/input/by-id/<your-device>-event-mouse
    ```
 
 4. Ensure ydotool daemon is running:
@@ -316,7 +320,8 @@ sudo -u "$USER" XDG_RUNTIME_DIR="/run/user/$uid" \
 
 
 ### Script not starting
-- Check device path exists: `ls -la /dev/input/by-id/`
+- Check the device path exists: `ls -la /dev/input/by-id/ /dev/input/by-path/`
+- If you set `DEVICE=/dev/input/eventX`, switch to a `/dev/input/by-id/...` (or `by-path`) symlink since `eventX` numbers can change
 - Ensure you have permission: user may need to be in `input` group
 
 ### Zoom not working
